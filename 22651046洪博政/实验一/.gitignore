@@ -1,0 +1,8 @@
+build/
+.vs/
+out/
+third_party/
+*.assets
+*.exe
+*.pdb
+*.md
