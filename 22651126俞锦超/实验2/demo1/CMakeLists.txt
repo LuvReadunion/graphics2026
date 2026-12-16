@@ -53,14 +53,11 @@ target_compile_definitions(main PRIVATE
     EXPERIMENT_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
 )
 
-# 每次构建都把运行时的着色器和贴图同步到 build/ 下：
-# 这样只修改 main.vert/main.frag 后直接 build 也能生效，
-# 从 build/ 目录启动时不会读到旧着色器。
-add_custom_target(sync_resources ALL
+# 同时把运行时资源复制到 build/ 下，方便整个 build 目录单独运行/打包。
+add_custom_command(TARGET main POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/src/shader ${CMAKE_CURRENT_BINARY_DIR}/shader
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/assets ${CMAKE_CURRENT_BINARY_DIR}/assets
-    COMMENT "Syncing shaders and textures to build directory"
+    COMMENT "Copying shaders and textures to build directory"
 )
-add_dependencies(main sync_resources)
