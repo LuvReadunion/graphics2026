@@ -1,5 +1,6 @@
 #define GL_SILENCE_DEPRECATION
 #include <GLUT/glut.h>
+#include <CoreText/CoreText.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <ImageIO/ImageIO.h>
 #include <mach-o/dyld.h>
@@ -19,9 +20,9 @@ typedef struct {
     GLuint texture;
 } Body;
 static Body bodies[] = {
-    {"Sun", "textures/sun.jpg", 1.15, {0}, {0}, 0},
-    {"Earth", "textures/earth_daymap.jpg", .59, {0}, {0}, 0},
-    {"Moon", "textures/moon.jpg", .25, {0}, {0}, 0}
+    {"太阳  Sun", "textures/sun.jpg", 1.15, {0}, {0}, 0},
+    {"地球  Earth", "textures/earth_daymap.jpg", .59, {0}, {0}, 0},
+    {"月球  Moon", "textures/moon.jpg", .25, {0}, {0}, 0}
 };
 static int width=1080, height=640, selected=-1, lastTime;
 static double yaw, pitch=29, elapsed, scale, zoom=1;
@@ -29,6 +30,8 @@ static bool paused, lighting=true, textured=true, dragging, moved;
 static int startX, startY;
 static double startYaw, startPitch;
 static GLuint program, sphere, stars;
+static bool cities=true, focus;
+static double offsetX, offsetY;
 static char directory[PATH_MAX];
 
 static void fail(const char *message)
@@ -97,6 +100,40 @@ static GLuint loadTexture(const char *file)
     return id;
 }
 
+// Rasterize bilingual labels once. Core Graphics stores rows top to bottom.
+enum { LABEL_W=112, LABEL_H=28 };
+static unsigned char labels[3][LABEL_W*LABEL_H*4];
+
+static void makeLabel(int i)
+{
+    CGColorSpaceRef rgb=CGColorSpaceCreateDeviceRGB();
+    CGContextRef ctx=CGBitmapContextCreate(labels[i],LABEL_W,LABEL_H,8,LABEL_W*4,
+                                           rgb,kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(rgb);
+    if (!ctx) fail("label bitmap");
+    CGContextSetRGBFillColor(ctx,.035,.065,.11,.88);
+    CGContextFillRect(ctx,CGRectMake(0,0,LABEL_W,LABEL_H));
+    CTFontRef font=CTFontCreateWithName(CFSTR("PingFangSC-Medium"),16,NULL);
+    CGColorRef color=CGColorCreateGenericRGB(1,.87,.55,1);
+    const void *keys[]={kCTFontAttributeName,kCTForegroundColorAttributeName};
+    const void *values[]={font,color};
+    CFDictionaryRef attrs=CFDictionaryCreate(NULL,keys,values,2,
+                            &kCFTypeDictionaryKeyCallBacks,&kCFTypeDictionaryValueCallBacks);
+    CFStringRef name=CFStringCreateWithCString(NULL,bodies[i].name,kCFStringEncodingUTF8);
+    CFAttributedStringRef str=CFAttributedStringCreate(NULL,name,attrs);
+    CTLineRef line=CTLineCreateWithAttributedString(str);
+    double length=CTLineGetTypographicBounds(line,NULL,NULL,NULL);
+    CGContextSetTextPosition(ctx,(LABEL_W-length)/2,8);
+    CTLineDraw(line,ctx);
+    CFRelease(line);
+    CFRelease(str);
+    CFRelease(name);
+    CFRelease(attrs);
+    CGColorRelease(color);
+    CFRelease(font);
+    CGContextRelease(ctx);
+}
+
 static void init(void)
 {
     char exe[PATH_MAX];
@@ -110,7 +147,17 @@ static void init(void)
     GLint ok;
     glGetProgramiv(program,GL_LINK_STATUS,&ok);
     if (!ok) fail("shader program");
-    for (int i=0;i<3;i++) bodies[i].texture=loadTexture(bodies[i].file);
+    for (int i=0;i<3;i++) {
+        bodies[i].texture=loadTexture(bodies[i].file);
+        makeLabel(i);
+    }
+    glActiveTexture(GL_TEXTURE1);
+    loadTexture("textures/earth_nightmap.jpg");
+    glActiveTexture(GL_TEXTURE0);
+    glUseProgram(program);
+    glUniform1i(glGetUniformLocation(program,"surface"),0);
+    glUniform1i(glGetUniformLocation(program,"nightMap"),1);
+    glUseProgram(0);
 
     // JPEG row zero is the north pole. Duplicate the longitude seam at u=1.
     sphere=glGenLists(1);
@@ -182,48 +229,87 @@ static void background(void)
 static void label(void)
 {
     Body b=bodies[selected];
-    void *font=GLUT_BITMAP_HELVETICA_18;
-    double x=b.eye.x, y=b.eye.y+b.radius+14/scale;
-    double halfWidth=glutBitmapLength(font,(const unsigned char *)b.name)/2.0/scale;
-    if (y*scale>height/2-20) y=b.eye.y-b.radius-24/scale;
-    glDisable(GL_DEPTH_TEST);
     glLoadIdentity();
-    glColor3f(1,.89,.6);
-    glRasterPos2d(x-halfWidth,y);
-    for (const char *s=b.name;*s;s++) glutBitmapCharacter(font,*s);
+    // Keep a constant gap in pixels. Closer bodies occlude the outline.
+    glColor3f(1,.82,.38);
+    glBegin(GL_QUAD_STRIP);
+    for (int i=0;i<=180;i++) {
+        double angle=i*PI/90;
+        for (int k=0;k<2;k++) {
+            double r=b.radius+(4+2*k)/scale;
+            glVertex3d(b.eye.x+r*cos(angle),b.eye.y+r*sin(angle),b.eye.z);
+        }
+    }
+    glEnd();
+    double x=width*.5+(b.eye.x-offsetX)*scale;
+    double y=height*.5+(b.eye.y-offsetY)*scale;
+    double r=b.radius*scale;
+    if (x < -r || x > width+r || y < -r || y > height+r) return;
+    double top=y+r+12+LABEL_H;
+    if (top>height-2) top=y-r-12;
+    glDisable(GL_DEPTH_TEST);
+    glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
+    glWindowPos2d(fmax(0,fmin(width-LABEL_W,x-LABEL_W*.5)),
+                  fmax(LABEL_H,fmin(height,top)));
+    glPixelZoom(1,-1);
+    glDrawPixels(LABEL_W,LABEL_H,GL_RGBA,GL_UNSIGNED_BYTE,labels[selected]);
+    glPixelZoom(1,1);
+    glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_DEPTH_TEST);
 }
 
 static void draw(void)
 {
+    bodies[1].center=orbit(bodies[0].center,4.2,elapsed*2*PI/40);
+    bodies[2].center=orbit(bodies[1].center,1.42,elapsed*2*PI/8+.75);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glRotated(pitch,1,0,0);
+    glRotated(yaw,0,1,0);
+    for (int i=0;i<3;i++) {
+        Vec c=bodies[i].center;
+        glPushMatrix();
+        glTranslated(c.x,c.y,c.z);
+        GLdouble m[16];
+        glGetDoublev(GL_MODELVIEW_MATRIX,m);
+        bodies[i].eye=(Vec){m[12],m[13],m[14]};
+        glPopMatrix();
+    }
+
+    // Move the projection window only, keeping lighting in eye coordinates.
     scale=fmin(width/12.8,height/7.6)*zoom;
+    offsetX=offsetY=0;
+    if (focus && selected>=0) {
+        offsetX=bodies[selected].eye.x;
+        offsetY=bodies[selected].eye.y;
+        scale=.30*fmin(width,height)*zoom/bodies[selected].radius;
+    }
     double w=width/(2*scale), h=height/(2*scale);
     glViewport(0,0,width,height);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glOrtho(-w,w,-h,h,-20,20);
+    glOrtho(offsetX-w,offsetX+w,offsetY-h,offsetY+h,-20,20);
     glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
     glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+    glPushMatrix();
+    glLoadIdentity();
     background();
-    glRotated(pitch,1,0,0);
-    glRotated(yaw,0,1,0);
-    bodies[1].center=orbit(bodies[0].center,4.2,elapsed*2*PI/40);
-    bodies[2].center=orbit(bodies[1].center,1.42,elapsed*2*PI/8+.75);
+    glPopMatrix();
+    // Orbit guides stay behind the opaque spheres, even when viewed edge-on.
+    glDepthMask(GL_FALSE);
     ring(bodies[0].center,4.2);
     ring(bodies[1].center,1.42);
+    glDepthMask(GL_TRUE);
     glUseProgram(program);
     glUniform3f(glGetUniformLocation(program,"sun"),0,0,0);
     glUniform1i(glGetUniformLocation(program,"lighting"),lighting);
     glUniform1i(glGetUniformLocation(program,"textured"),textured);
+    glUniform1i(glGetUniformLocation(program,"cities"),cities);
     const double spin[]={6*elapsed,36*elapsed-32,45*elapsed-47};
     for (int i=0;i<3;i++) {
         Body *b=&bodies[i];
         glPushMatrix();
         glTranslated(b->center.x,b->center.y,b->center.z);
-        GLdouble m[16];
-        glGetDoublev(GL_MODELVIEW_MATRIX,m);
-        b->eye=(Vec){m[12],m[13],m[14]};
         if (i==1) glRotated(-23.4,0,0,1);
         glRotated(spin[i],0,1,0);
         glScaled(b->radius,b->radius,b->radius);
@@ -244,7 +330,7 @@ static int pick(int x,int y)
     int hit=-1;
     for (int i=0;i<3;i++) {
         Body b=bodies[i];
-        double dx=(x-width*.5)/scale-b.eye.x, dy=(height*.5-y)/scale-b.eye.y;
+        double dx=(x-width*.5)/scale+offsetX-b.eye.x, dy=(height*.5-y)/scale+offsetY-b.eye.y;
         double d=b.radius*b.radius-dx*dx-dy*dy;
         if (d>=0 && b.eye.z+sqrt(d)>closest) {
             closest=b.eye.z+sqrt(d);
@@ -275,7 +361,10 @@ static void mouse(int button,int state,int x,int y)
     } else if (dragging) {
         motion(x,y);
         dragging=false;
-        if (!moved) selected=pick(x,y);
+        if (!moved) {
+            selected=pick(x,y);
+            if (selected<0) focus=false;
+        }
         glutPostRedisplay();
     }
 }
@@ -295,11 +384,15 @@ static void key(unsigned char k,int x,int y)
         case ' ': paused=!paused; break;
         case 'l': case 'L': lighting=!lighting; break;
         case 't': case 'T': textured=!textured; break;
+        case 'n': case 'N': cities=!cities; break;
+        case 'f': case 'F':
+            if (selected>=0) { focus=!focus; zoom=1; }
+            break;
         case '+': case '=': zoom=fmin(3,zoom*1.15); break;
         case '-': zoom=fmax(.6,zoom/1.15); break;
         case 'r': case 'R':
             yaw=elapsed=0; pitch=29; zoom=1; selected=-1;
-            lighting=textured=true; paused=false; break;
+            lighting=textured=cities=true; paused=focus=false; break;
         case 27: exit(0);
     }
     glutPostRedisplay();
