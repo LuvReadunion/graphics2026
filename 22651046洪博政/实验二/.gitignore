@@ -1,0 +1,10 @@
+build/
+.vs/
+out/
+third_party/
+archive/
+STATE.md
+*.assets
+*.exe
+*.pdb
+*.md
