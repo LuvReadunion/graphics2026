@@ -1,0 +1,14 @@
+.DS_Store
+/build*/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+# CLion
+.idea/
+# Optional GLFW files
+/third_party/glfw/docs/
+/third_party/glfw/examples/
+/third_party/glfw/tests/
+/third_party/glfw/.editorconfig
