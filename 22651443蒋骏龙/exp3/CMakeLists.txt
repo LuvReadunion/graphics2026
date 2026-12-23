@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.16)
+project(exp3 LANGUAGES CXX)
+
+find_package(OpenGL REQUIRED)
+find_package(glfw3 3.3 REQUIRED)
+find_package(GLEW REQUIRED)
+find_package(glm REQUIRED)
+find_package(assimp REQUIRED)
+
+add_executable(exp3 main.cpp)
+target_compile_features(exp3 PRIVATE cxx_std_17)
+target_link_libraries(exp3 PRIVATE OpenGL::GL glfw GLEW::GLEW glm::glm)
+if(TARGET assimp::assimp)
+    target_link_libraries(exp3 PRIVATE assimp::assimp)
+else()
+    target_link_libraries(exp3 PRIVATE assimp)
+endif()
+target_compile_definitions(exp3 PRIVATE RESOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
