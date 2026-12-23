@@ -4,6 +4,10 @@
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
 #include <glm/gtc/type_ptr.hpp>
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_JPEG
+#include <stb_image.h>
+#include <filesystem>
 #include <cstddef>
 #include <fstream>
 #include <iostream>
@@ -15,11 +19,13 @@
 struct Vertex {
     glm::vec3 position;
     glm::vec3 normal;
+    glm::vec2 uv;
 };
 
 struct Model {
     std::vector<Vertex> vertices;
     std::vector<unsigned> indices;
+    bool useStone = false;
 };
 
 Model loadModel(const std::string& path) {
@@ -31,16 +37,22 @@ Model loadModel(const std::string& path) {
         throw std::runtime_error("Cannot read " + path + ": " + importer.GetErrorString());
 
     Model model;
+    std::error_code pathError;
+    model.useStone = std::filesystem::equivalent(
+        path, RESOURCE_DIR "/MortarAndPestle001.obj", pathError);
     for (unsigned m = 0; m < scene->mNumMeshes; ++m) {
         const aiMesh& mesh = *scene->mMeshes[m];
         if (!(mesh.mPrimitiveTypes & aiPrimitiveType_TRIANGLE)) continue;
         if (!mesh.HasNormals()) throw std::runtime_error("Missing vertex normals");
+        const auto* uv = mesh.mTextureCoords[0];
+        if (!uv) model.useStone = false;
         // 研钵和研杵各有自己的局部索引，合并时要加上顶点偏移。
         unsigned base = static_cast<unsigned>(model.vertices.size());
         for (unsigned i = 0; i < mesh.mNumVertices; ++i) {
             const auto& p = mesh.mVertices[i];
             const auto& n = mesh.mNormals[i];
-            model.vertices.push_back({{p.x, p.y, p.z}, {n.x, n.y, n.z}});
+            glm::vec2 texCoord = uv ? glm::vec2(uv[i].x, uv[i].y) : glm::vec2(0.0f);
+            model.vertices.push_back({{p.x, p.y, p.z}, {n.x, n.y, n.z}, texCoord});
         }
         for (unsigned i = 0; i < mesh.mNumFaces; ++i) {
             const aiFace& face = mesh.mFaces[i];
@@ -104,12 +116,38 @@ GLuint makeProgram() {
     return program;
 }
 
+void loadStoneMaps(GLuint program, GLuint textures[4]) {
+    const char* suffixes[] = {"COL", "NRM", "GLOSS", "REFL"};
+    const char* uniforms[] = {"colorMap", "normalMap", "glossMap", "reflectMap"};
+    // JPEG 从左上角开始存储，OBJ 的 UV 原点在左下角。
+    stbi_set_flip_vertically_on_load(true);
+    glGenTextures(4, textures);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    for (int i = 0; i < 4; ++i) {
+        std::string path = std::string(RESOURCE_DIR "/MortarAndPestle001_") + suffixes[i] + "_2K.jpg";
+        int width, height, channels;
+        unsigned char* data = stbi_load(path.c_str(), &width, &height, &channels, STBI_rgb);
+        if (!data) throw std::runtime_error("Cannot load texture: " + path);
+        glActiveTexture(GL_TEXTURE0 + i);
+        glBindTexture(GL_TEXTURE_2D, textures[i]);
+        // 只有颜色图需要 sRGB 解码，其余三张图提供线性参数。
+        glTexImage2D(GL_TEXTURE_2D, 0, i == 0 ? GL_SRGB8 : GL_RGB8,
+                     width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+        stbi_image_free(data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glUniform1i(glGetUniformLocation(program, uniforms[i]), i);
+    }
+}
+
 void render(GLFWwindow* window, const Model& model) {
     GLuint program = makeProgram();
     glUseProgram(program);
     GLint matrixLocation = glGetUniformLocation(program, "viewProjection");
     GLint eyeLocation = glGetUniformLocation(program, "eye");
-    glUniform3f(glGetUniformLocation(program, "albedo"), 0.58f, 0.47f, 0.34f);
+    GLuint textures[4]{};
+    if (model.useStone) loadStoneMaps(program, textures);
+    glUniform1i(glGetUniformLocation(program, "useStone"), model.useStone);
 
     GLuint vao, vbo, ebo;
     glGenVertexArrays(1, &vao);
@@ -125,6 +163,9 @@ void render(GLFWwindow* window, const Model& model) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), nullptr);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
                           reinterpret_cast<void*>(offsetof(Vertex, normal)));
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+                          reinterpret_cast<void*>(offsetof(Vertex, uv)));
+    glEnableVertexAttribArray(2);
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
     glEnable(GL_DEPTH_TEST);
@@ -158,6 +199,7 @@ void render(GLFWwindow* window, const Model& model) {
         glfwSwapBuffers(window);
     }
     glDeleteVertexArrays(1, &vao);
+    glDeleteTextures(4, textures);
     glDeleteBuffers(1, &ebo);
     glDeleteBuffers(1, &vbo);
     glDeleteProgram(program);
