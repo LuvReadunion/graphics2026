@@ -1,0 +1,2 @@
+# 根目录 .gitignore 以 *.obj 忽略编译产物；示例模型是本实验的输入资源，需要保留
+!assets/aether_beacon.obj
