@@ -1,0 +1,14 @@
+天体表面贴图
+作者：Solar System Scope / INOVE
+来源：https://www.solarsystemscope.com/textures/
+许可：Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+sun.bmp：2k_sun.jpg，缩小至 512×256 并转为 24 位 BMP。
+earth.bmp：2k_earth_daymap.jpg，缩小至 1024×512 并转为 24 位 BMP。
+moon.bmp：2k_moon.jpg，缩小至 512×256 并转为 24 位 BMP。
+原始链接：
+https://www.solarsystemscope.com/textures/download/2k_sun.jpg
+https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg
+https://www.solarsystemscope.com/textures/download/2k_moon.jpg
+下载副本：https://github.com/dcrastro/phases（同名贴图文件）

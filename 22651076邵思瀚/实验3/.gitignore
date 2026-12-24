@@ -1,0 +1,2 @@
+# Track the Wavefront model despite the course-wide compiler object rule.
+!/assets/watch.obj

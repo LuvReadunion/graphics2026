@@ -1,0 +1,201 @@
+newmtl case_metal_polished
+Kd 0.71 0.755 0.795
+Ks 0.96 0.98 1
+Ns 225
+
+newmtl case_metal_brushed
+Kd 0.56 0.615 0.665
+Ks 0.74 0.79 0.86
+Ns 78
+
+newmtl case_metal_shadow
+Kd 0.253 0.285 0.32
+Ks 0.69 0.73 0.79
+Ns 146
+
+newmtl case_metal_graphite
+Kd 0.068 0.081 0.11
+Ks 0.41 0.46 0.51
+Ns 122
+
+newmtl case_metal_gold
+Kd 0.91 0.665 0.33
+Ks 1 0.865 0.55
+Ns 190
+
+newmtl case_metal_titanium
+Kd 0.46 0.51 0.57
+Ks 0.68 0.7 0.74
+Ns 106
+
+newmtl case_leather_navy
+Kd 0.055 0.106 0.168
+Ks 0.153 0.17 0.19
+Ns 35
+
+newmtl case_leather_edge
+Kd 0.024 0.046 0.082
+Ks 0.16 0.17 0.19
+Ns 63
+
+newmtl case_leather_lining
+Kd 0.493 0.285 0.155
+Ks 0.125 0.095 0.072
+Ns 22
+
+newmtl case_leather_groove
+Kd 0.03 0.054 0.086
+Ks 0.08 0.1 0.126
+Ns 24
+
+newmtl case_thread_flax
+Kd 0.716 0.677 0.582
+Ks 0.225 0.215 0.2
+Ns 20
+
+newmtl case_sapphire
+Kd 0.017 0.117 0.249
+Ks 0.53 0.75 0.95
+Ns 234
+
+# Warm alloy, rhodium, blued steel and garnet bearings
+newmtl mech_metal_alloy
+Kd 0.61176 0.68235 0.73725
+Ks 0.82745 0.86275 0.90196
+Ns 84
+illum 2
+
+newmtl mech_metal_rhodium
+Kd 0.83922 0.87843 0.91373
+Ks 1.00000 1.00000 1.00000
+Ns 172
+illum 2
+
+newmtl mech_metal_satin
+Kd 0.45098 0.52549 0.59216
+Ks 0.66667 0.74118 0.81569
+Ns 56
+illum 2
+
+newmtl mech_metal_smoke
+Kd 0.20000 0.25882 0.33333
+Ks 0.56863 0.66275 0.75294
+Ns 70
+illum 2
+
+newmtl mech_metal_slate
+Kd 0.10980 0.14510 0.19216
+Ks 0.49020 0.54510 0.60392
+Ns 55
+illum 2
+
+newmtl mech_metal_black
+Kd 0.06275 0.07451 0.10196
+Ks 0.29804 0.34902 0.40392
+Ns 24
+illum 2
+
+newmtl mech_metal_blue
+Kd 0.08235 0.30196 0.63922
+Ks 0.35294 0.68627 1.00000
+Ns 116
+illum 2
+
+newmtl mech_metal_blue_edge
+Kd 0.25882 0.56863 0.84706
+Ks 0.56863 0.82745 1.00000
+Ns 145
+illum 2
+
+newmtl mech_metal_indigo
+Kd 0.03922 0.14510 0.29412
+Ks 0.33333 0.55294 0.76863
+Ns 76
+illum 2
+
+newmtl mech_metal_brass
+Kd 0.90196 0.60392 0.21569
+Ks 1.00000 0.88627 0.62745
+Ns 102
+illum 2
+
+newmtl mech_metal_gold
+Kd 0.93725 0.71373 0.32941
+Ks 1.00000 0.92157 0.77255
+Ns 116
+illum 2
+
+newmtl mech_metal_gilt
+Kd 1.00000 0.85882 0.55686
+Ks 1.00000 0.95294 0.80392
+Ns 148
+illum 2
+
+newmtl mech_metal_bronze
+Kd 0.58824 0.32941 0.11373
+Ks 1.00000 0.75294 0.45490
+Ns 78
+illum 2
+
+newmtl mech_ruby
+Kd 0.81176 0.01961 0.21569
+Ks 1.00000 0.51765 0.59216
+Ns 156
+illum 2
+
+newmtl mech_garnet
+Kd 0.38039 0.05490 0.15294
+Ks 0.92941 0.27843 0.40784
+Ns 104
+illum 2
+
+newmtl mech_ruby_facet
+Kd 0.99608 0.14902 0.36863
+Ks 1.00000 0.83137 0.86275
+Ns 187
+illum 2
+
+newmtl dial_midnight
+Kd 0.023529 0.098039 0.196078
+Ks 0.24 0.24 0.24
+Ns 56
+
+newmtl dial_sunray
+Kd 0.078431 0.27451 0.490196
+Ks 0.5 0.5 0.5
+Ns 72
+
+newmtl dial_metal_honey
+Kd 0.843137 0.607843 0.329412
+Ks 0.94 0.94 0.94
+Ns 130
+
+newmtl dial_metal_champagne
+Kd 0.945098 0.8 0.537255
+Ks 0.94 0.94 0.94
+Ns 105
+
+newmtl dial_metal_mirror
+Kd 0.858824 0.921569 1
+Ks 0.95 0.95 0.95
+Ns 125
+
+newmtl dial_metal_burnished
+Kd 0.576471 0.376471 0.196078
+Ks 0.9 0.9 0.9
+Ns 155
+
+newmtl dial_lume
+Kd 1 0.964706 0.85098
+Ks 0.2 0.2 0.2
+Ns 65
+
+newmtl dial_enamel
+Kd 0.894118 0.286275 0.168627
+Ks 0.5 0.5 0.5
+Ns 63
+
+newmtl dial_ink
+Kd 0.937255 0.894118 0.776471
+Ks 0.22 0.22 0.22
+Ns 21
